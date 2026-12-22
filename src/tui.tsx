@@ -17,7 +17,9 @@ import {
   REFRESH_MS,
   WINDOWS,
   formatReset,
+  keyFromAuth,
   parseUsageResponse,
+  pickCredentialKey,
   readAll,
 } from "./core.js"
 
@@ -32,15 +34,10 @@ function dataDir() {
 
 function keyFromAuthFile(): string | undefined {
   try {
-    const auth = JSON.parse(readFileSync(join(dataDir(), "auth.json"), "utf8"))
-    for (const id of ["opencode-go", "opencode"]) {
-      const entry = auth?.[id]
-      if (!entry) continue
-      if (typeof entry === "string") return entry
-      if (typeof entry?.key === "string") return entry.key
-    }
-  } catch {}
-  return undefined
+    return keyFromAuth(JSON.parse(readFileSync(join(dataDir(), "auth.json"), "utf8")))
+  } catch {
+    return undefined
+  }
 }
 
 async function keyFromDatabase(): Promise<string | undefined> {
@@ -50,14 +47,12 @@ async function keyFromDatabase(): Promise<string | undefined> {
     const { Database } = await import("bun:sqlite")
     const db = new Database(file, { readonly: true })
     try {
-      const row = db
+      const rows = db
         .query(
-          "select value from credential where integration_id in ('opencode-go','opencode') and active = 1 order by time_updated desc limit 1",
+          "select integration_id, value, active, time_updated from credential where integration_id in ('opencode-go','opencode')",
         )
-        .get() as { value?: string } | undefined
-      if (!row?.value) return undefined
-      const parsed = JSON.parse(row.value)
-      return typeof parsed?.key === "string" ? parsed.key : undefined
+        .all() as { integration_id?: string; value?: string; active?: number; time_updated?: number }[]
+      return pickCredentialKey(rows)
     } finally {
       db.close()
     }

@@ -135,3 +135,44 @@ export function formatReset(ms, locale) {
   return date.toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
 }
 
+/** Find an API-key credential in a parsed auth.json object. */
+export function keyFromAuth(auth) {
+  if (!auth || typeof auth !== "object") return undefined
+  for (const id of ["opencode-go", "opencode"]) {
+    const entry = auth[id]
+    if (!entry) continue
+    if (typeof entry === "string" && entry !== "") return entry
+    if (typeof entry !== "object") continue
+    const type = entry.type
+    if (type !== undefined && type !== "api" && type !== "key") continue
+    if (typeof entry.key === "string" && entry.key !== "") return entry.key
+  }
+  return undefined
+}
+
+/** Pick the best API key from credential rows, regardless of row order. */
+export function pickCredentialKey(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return undefined
+  const rank = { "opencode-go": 0, opencode: 1 }
+  const sorted = [...rows].sort((a, b) => {
+    const ra = rank[a?.integration_id] ?? 99
+    const rb = rank[b?.integration_id] ?? 99
+    if (ra !== rb) return ra - rb
+    return (Number(b?.time_updated) || 0) - (Number(a?.time_updated) || 0)
+  })
+  for (const row of sorted) {
+    if (row?.active === 0 || row?.active === false) continue
+    let value = row?.value
+    if (typeof value === "string") {
+      try {
+        value = JSON.parse(value)
+      } catch {
+        continue
+      }
+    }
+    if (!value || typeof value !== "object") continue
+    if (value.type !== undefined && value.type !== "key") continue
+    if (typeof value.key === "string" && value.key !== "") return value.key
+  }
+  return undefined
+}
