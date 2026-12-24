@@ -127,6 +127,12 @@ export function readAll(meters, now = Date.now()) {
   })
 }
 
+/** Terminal-cell width of a line of readings joined by single spaces. */
+export function lineWidth(readings) {
+  if (!Array.isArray(readings) || readings.length === 0) return 0
+  return readings.map((reading) => reading.text).join(" ").length
+}
+
 /** Localised reset time, or "" when the timestamp is missing/invalid. */
 export function formatReset(ms, locale) {
   if (typeof ms !== "number" || !Number.isFinite(ms)) return ""

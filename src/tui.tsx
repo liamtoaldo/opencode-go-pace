@@ -9,7 +9,7 @@
 // the OpenCode Go API key already stored by OpenCode (`opencode-go` credential).
 
 import { Plugin } from "@opencode/plugin/tui"
-import { Show, createSignal } from "solid-js"
+import { Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { existsSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -18,6 +18,7 @@ import {
   WINDOWS,
   formatReset,
   keyFromAuth,
+  lineWidth,
   parseUsageResponse,
   pickCredentialKey,
   readAll,
@@ -125,20 +126,87 @@ export default Plugin.define({
       return muted
     }
 
-    function UsageBar() {
+    function UsageBar(props: { sessionID?: string; mode?: string; showDetails?: boolean }) {
+      const renderer = context.renderer
+      const [limit, setLimit] = createSignal(WINDOWS.length)
+      const [have, setHave] = createSignal(0)
+      let box: { width?: number } | undefined
+      let retry: ReturnType<typeof setTimeout> | undefined
+      let disposed = false
+
       const readings = () => readAll(usage())
+      const visible = () => readings().slice(0, limit())
+      const needed = () => lineWidth(visible())
+
+      const measure = (width: number | undefined) => {
+        if (typeof width === "number" && Number.isFinite(width) && width > 0) setHave(width)
+      }
+
+      // Try the fullest set again, then shrink it to whatever the footer gives us.
+      const reset = () => {
+        setLimit(WINDOWS.length)
+        setHave(0)
+        if (retry) clearTimeout(retry)
+        retry = setTimeout(() => {
+          retry = undefined
+          if (!disposed) measure(box?.width)
+        }, 80)
+      }
+
+      const onResize = () => reset()
+      renderer.on("resize", onResize)
+      onCleanup(() => {
+        disposed = true
+        if (retry) clearTimeout(retry)
+        if (typeof renderer.off === "function") renderer.off("resize", onResize)
+        else renderer.removeListener?.("resize", onResize)
+      })
+
+      // The prompt footer's other items change with the route, session and
+      // whether usage details are shown; retry the full set when they do.
+      let last = ""
+      createEffect(() => {
+        const key = `${props.sessionID ?? ""}|${props.mode ?? ""}|${props.showDetails ?? ""}`
+        if (last === key) return
+        const first = last === ""
+        last = key
+        if (!first) reset()
+      })
+
+      createEffect(() => {
+        const need = needed()
+        const width = have()
+        if (need > 0 && width > 0 && width + 0.01 < need && limit() > 1) {
+          setLimit((value) => Math.max(1, value - 1))
+        }
+      })
+
       return (
-        <Show when={readings().length > 0}>
-          <text>
-            {readings().map((reading, index) => (
-              <>
-                {index > 0 ? <span style={{ fg: muted }}>{" "}</span> : null}
-                <span style={{ fg: toneColor(reading.tone) }}>{`${reading.label}:${reading.percent}`}</span>
-                <span style={{ fg: toneColor(reading.paceTone) }}>{reading.glyph}</span>
-                <span style={{ fg: faint }}>{reading.expected}</span>
-              </>
-            ))}
-          </text>
+        <Show when={visible().length > 0}>
+          <box
+            flexShrink={1}
+            minWidth={0}
+            ref={(el: any) => {
+              box = el
+              setTimeout(() => {
+                if (!disposed && box === el) measure(el.width)
+              }, 80)
+            }}
+            onSizeChange={function (this: { width: number }) {
+              measure(this.width)
+            }}
+          >
+            <text wrapMode="none">
+              {visible().map((reading, index) => (
+                <>
+                  {index > 0 ? <span style={{ fg: muted }}>{" "}</span> : null}
+                  <span style={{ fg: toneColor(reading.tone) }}>{`${reading.label}:${reading.percent}`}</span>
+                  <span style={{ fg: toneColor(reading.paceTone) }}>{reading.glyph}</span>
+                  <span style={{ fg: faint }}>{reading.expected}</span>
+                </>
+              ))}
+            </text>
+          </box>
         </Show>
       )
     }
@@ -146,7 +214,12 @@ export default Plugin.define({
     // Both footers show as many windows as fit: the 5h, 7d and 30d allowance
     // on wide layouts, dropping 30d (then 7d) when the footer gets tighter.
     // /go always lists every window with reset times.
-    const footer = context.ui.slot({ append: "prompt.footer.status", render: () => <UsageBar /> })
+    const footer = context.ui.slot({
+      append: "prompt.footer.status",
+      render: (input) => (
+        <UsageBar sessionID={input.sessionID} mode={input.mode} showDetails={input.showDetails} />
+      ),
+    })
     const home = context.ui.slot({ append: "home.footer.status", render: () => <UsageBar /> })
 
     context.keymap.layer(() => ({
