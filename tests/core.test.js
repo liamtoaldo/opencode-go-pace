@@ -193,9 +193,9 @@ test("formatReset handles valid and missing timestamps", () => {
 })
 
 test("keyFromAuth prefers opencode-go API keys and skips OAuth entries", () => {
-  assert.equal(keyFromAuth({ "opencode-go": { type: "api", key: "oc_sk_go" }, opencode: { type: "api", key: "oc_sk_other" } }), "oc_sk_go")
-  assert.equal(keyFromAuth({ "opencode-go": { type: "oauth", refresh: "rt" }, opencode: { type: "api", key: "oc_sk_other" } }), "oc_sk_other")
-  assert.equal(keyFromAuth({ "opencode-go": "oc_sk_string" }), "oc_sk_string")
+  assert.equal(keyFromAuth({ "opencode-go": { type: "api", key: "test-go-key" }, opencode: { type: "api", key: "test-other-key" } }), "test-go-key")
+  assert.equal(keyFromAuth({ "opencode-go": { type: "oauth", refresh: "rt" }, opencode: { type: "api", key: "test-other-key" } }), "test-other-key")
+  assert.equal(keyFromAuth({ "opencode-go": "test-string-key" }), "test-string-key")
   assert.equal(keyFromAuth({ "opencode-go": { type: "oauth" }, opencode: { type: "oauth" } }), undefined)
   assert.equal(keyFromAuth({}), undefined)
   assert.equal(keyFromAuth(null), undefined)
@@ -203,20 +203,20 @@ test("keyFromAuth prefers opencode-go API keys and skips OAuth entries", () => {
 
 test("pickCredentialKey prefers opencode-go regardless of row order", () => {
   const rows = [
-    { integration_id: "opencode", active: 1, time_updated: 200, value: JSON.stringify({ type: "key", key: "oc_sk_other" }) },
-    { integration_id: "opencode-go", active: 1, time_updated: 100, value: JSON.stringify({ type: "key", key: "oc_sk_go" }) },
+    { integration_id: "opencode", active: 1, time_updated: 200, value: JSON.stringify({ type: "key", key: "test-other-key" }) },
+    { integration_id: "opencode-go", active: 1, time_updated: 100, value: JSON.stringify({ type: "key", key: "test-go-key" }) },
   ]
-  assert.equal(pickCredentialKey(rows), "oc_sk_go")
-  assert.equal(pickCredentialKey([...rows].reverse()), "oc_sk_go")
+  assert.equal(pickCredentialKey(rows), "test-go-key")
+  assert.equal(pickCredentialKey([...rows].reverse()), "test-go-key")
 
   // A newer OAuth row without a key does not shadow the API key.
   assert.equal(
     pickCredentialKey([
       { integration_id: "opencode", active: 1, time_updated: 500, value: JSON.stringify({ type: "oauth", refresh: "rt" }) },
-      { integration_id: "opencode-go", active: 1, time_updated: 100, value: JSON.stringify({ type: "key", key: "oc_sk_go" }) },
+      { integration_id: "opencode-go", active: 1, time_updated: 100, value: JSON.stringify({ type: "key", key: "test-go-key" }) },
       { integration_id: "opencode", active: 0, time_updated: 900, value: JSON.stringify({ type: "key", key: "disabled" }) },
     ]),
-    "oc_sk_go",
+    "test-go-key",
   )
   assert.equal(pickCredentialKey([{ integration_id: "opencode-go", active: 1, value: "not json" }]), undefined)
   assert.equal(pickCredentialKey([]), undefined)
