@@ -1,7 +1,7 @@
 {
   "name": "opencode-go-usage",
-  "version": "1.0.0",
-  "description": "OpenCode Go usage statusline for the OpenCode TUI",
+  "version": "1.1.0",
+  "description": "OpenCode Go usage statusline for the OpenCode TUI and Desktop",
   "type": "module",
   "license": "MIT",
   "keywords": [
@@ -11,6 +11,19 @@
     "statusline"
   ],
   "exports": {
-    "./tui": "./src/tui.tsx"
+    "./tui": "./src/tui.tsx",
+    "./gui-experimental": "./dist/gui-experimental.cjs"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build-gui.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12"
   }
 }
