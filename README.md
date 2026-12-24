@@ -1,93 +1,99 @@
-# opencode-go-usage
+# opencode-go-pace
 
-**An OpenCode Go statusline for the OpenCode TUI and Desktop.**
+[![CI](https://github.com/liamtoaldo/opencode-go-pace/actions/workflows/ci.yml/badge.svg)](https://github.com/liamtoaldo/opencode-go-pace/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/opencode-go-pace?color=6bd586)](https://www.npmjs.com/package/opencode-go-pace)
+[![license](https://img.shields.io/github/license/liamtoaldo/opencode-go-pace)](LICENSE)
 
-It shows the three OpenCode Go allowance windows — 5-hour rolling, weekly and monthly — at a glance, with
-Claude-Code-style pace arrows that tell you whether you are ahead of or behind the allowance's time curve.
+**A minimal OpenCode Go statusline for the OpenCode TUI and Desktop — with pace arrows.**
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/liamtoaldo/opencode-go-pace/main/docs/social-preview.png" alt="opencode-go-pace: OpenCode Go statusline for TUI and Desktop" width="820">
+</p>
+
+It shows the three OpenCode Go allowance windows — 5-hour rolling, weekly and monthly — at a glance, and compares
+real usage with the time already elapsed in each window.
 
 ```text
-OpenCode Go   5h:3% ↓30%   7d:4% ↓53%   30d:6% ↓33%
+5h:4%↓40%  7d:5%↓53%  30d:6%↓33%
 ```
 
-## Features
+- **TUI** — responsive prompt & home footer; drops `30d`, then `7d`, when the terminal is too narrow.
+- **Desktop** — compact bottom statusline using the desktop server's synced usage limits.
+- **`/go`** in the TUI — every window with used %, pace and reset time. Use OpenCode's built-in `/usage` on Desktop.
 
-- **TUI statusline** in the session prompt footer and the home footer.
-- **Responsive layout** — the TUI measures the space it actually gets and shows as many windows as fit:
-  - wide layout: `5h`, `7d`, `30d`
-  - tighter layout: `5h`, `7d`
-  - very narrow layout: `5h`
-  - It retries the full set after terminal resizes and footer state changes.
-- **Desktop statusline** in the bottom strip of the OpenCode Desktop window (Desktop 2.5.x).
-- **Pace arrows** against elapsed window time:
-  - `↑` above pace (red), followed by the expected percentage
-  - `↓` below pace (green)
-  - `→` on pace (green)
-- **Colour thresholds** — green below the safe threshold, yellow at it, red 20 points above it (or when the window
-  is rate-limited).
-- **`/go` command** (and the **OpenCode Go usage** command-palette entry) in the TUI: lists every window with used
-  percentage, pace and reset time. Use OpenCode's built-in `/usage` on Desktop.
-- Refreshes once a minute, also refreshes after a completed OpenCode TUI session turn, and backs off on failed
-  Desktop syncs.
-- No runtime dependencies.
+## Pace arrows
+
+| Arrow | Meaning | Tone |
+| --- | --- | --- |
+| `↑` | Above pace | Red |
+| `↓` | Below pace | Green |
+| `→` | On pace | Green |
+
+The number after the arrow is the percentage of the window's time that has elapsed (the expected usage). Usage under
+the safe threshold is green, at the threshold yellow, and 20 points above it red (or when the window is rate-limited).
+
+## Preview
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/liamtoaldo/opencode-go-pace/main/docs/tui.png" alt="TUI statusline: 5h:4%↓40% 7d:5%↓53% 30d:6%↓33%" width="406">
+</p>
+
+<p align="center"><sub>TUI prompt footer (responsive; hides 30d when space is tight)</sub></p>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/liamtoaldo/opencode-go-pace/main/docs/desktop.png" alt="Desktop statusline: OpenCode Go 5h:4%↓40% 7d:5%↓53% 30d:6%↓33%" width="556">
+</p>
+
+<p align="center"><sub>OpenCode Desktop bottom strip</sub></p>
+
+## Install
+
+### npm (recommended)
+
+```sh
+opencode plugin add opencode-go-pace
+```
+
+Restart OpenCode (and OpenCode Desktop if you use it). This adds the plugin to your global OpenCode configuration; both
+the TUI part and the Desktop GUI part are part of the same package.
+
+### From source
+
+```sh
+git clone https://github.com/liamtoaldo/opencode-go-pace.git ~/Progetti/opencode-go-pace
+opencode plugin add ~/Progetti/opencode-go-pace
+```
+
+If you prefer editing configs by hand, add the directory to `~/.config/opencode/opencode.json(c)` (used by Desktop and
+by the OpenCode server for the TUI), and optionally to `~/.config/opencode/cli.json` if your TUI connects to a remote
+server:
+
+```jsonc
+{
+  "plugins": [
+    "/home/you/Progetti/opencode-go-pace"
+  ]
+}
+```
+
+No build step is needed for installation: `dist/gui-experimental.cjs` is committed and `src/tui.tsx` is loaded directly.
 
 ## Compatibility
 
 | Target | Supported |
 | --- | --- |
-| OpenCode TUI (2.x, tested on 2.6.7) | Yes |
+| OpenCode TUI 2.x (tested on 2.6.7) | Yes |
 | OpenCode Desktop 2.5.x | Yes — uses the `./gui-experimental` CommonJS GUI API |
 | OpenCode Desktop 2.6+ | Not yet — Desktop 2.6 moved to the newer `plugin.toml` GUI API |
-| OpenCode Go subscription | Required for data to appear; the plugin hides itself when no Go allowance is found |
-
-## Installation
-
-Clone or copy this repository somewhere permanent, for example:
-
-```sh
-git clone <your-repo-url> ~/Progetti/opencode-go-usage
-```
-
-Use the actual absolute path to that checkout in the configuration below.
-
-### TUI
-
-Add the plugin directory to `~/.config/opencode/cli.json`:
-
-```jsonc
-{
-  "plugins": [
-    "/home/you/Progetti/opencode-go-usage"
-  ]
-}
-```
-
-### Desktop
-
-OpenCode Desktop loads GUI plugins from the plugins listed in `~/.config/opencode/opencode.json(c)`. Add the same
-directory there:
-
-```jsonc
-{
-  "plugins": [
-    "/home/you/Progetti/opencode-go-usage"
-  ]
-}
-```
-
-Restart OpenCode / OpenCode Desktop after changing the config. If the plugin is listed in `opencode.json(c)`, the CLI
-TUI also loads it from the server; listing it in `cli.json` additionally keeps it active when the TUI connects to a
-remote server.
-
-> No build step is required for installation: the built Desktop bundle is committed at
-> `dist/gui-experimental.cjs`, and OpenCode loads `src/tui.tsx` directly.
+| OpenCode Go subscription | Required; the statusline hides itself when no Go allowance is available |
 
 ## Usage
 
-- **TUI:** the statusline appears automatically once the Go allowance is fetched.
-  - `/go` opens a dialog with every window's used %, pace and reset time.
+- **TUI:** the statusline appears automatically once usage is loaded.
+  - `/go` opens a dialog listing every window's used %, pace and reset time.
   - The home footer has more room and uses the same responsive logic.
-- **Desktop:** the statusline appears in the bottom-right of the window whenever the active workspace has an OpenCode
-  Go allowance. Hover it for the pace legend; use OpenCode's built-in `/usage` dialog for the full breakdown.
+- **Desktop:** the statusline appears at the bottom-right of the window when the active workspace has an OpenCode Go
+  allowance. Hover it for the pace legend; use OpenCode's built-in `/usage` for the full breakdown.
 
 ## How it works
 
@@ -100,15 +106,15 @@ order:
 2. `~/.local/share/opencode/auth.json` (`opencode-go`, then `opencode`)
 3. OpenCode's credential store in `~/.local/share/opencode/opencode.db`:
    - prefers the dedicated `opencode-go` integration over `opencode`
-   - only uses API-key credentials — OAuth-only logins are skipped
+   - uses only API-key credentials — OAuth-only logins are skipped
    - ignores inactive and malformed rows
 
 The only network request is the Go usage request to `opencode.ai`; nothing else is sent anywhere.
 
 ### Desktop data source
 
-The Desktop GUI plugin reads the desktop server's already-synced usage limits from
-`server.data.location.usage`. No API key handling or extra network request happens in Desktop code.
+The Desktop GUI plugin reads the desktop server's already-synced usage limits from `server.data.location.usage`. No
+API key handling or extra network request happens in Desktop code.
 
 The client's default location starts with an empty directory; the plugin resolves it via `location.syncInfo()` before
 syncing usage so the key it reads back matches the server's response. This was the fix for the cold-start statusline
@@ -129,8 +135,8 @@ npm test        # run the unit and bundle tests (node --test)
 npm run check   # build + tests
 ```
 
-`dist/gui-experimental.cjs` is generated and committed; rebuild it whenever `src/gui.js` or `src/core.js` changes.
-CI checks that tests pass and that the committed bundle matches the source.
+`dist/gui-experimental.cjs` is generated and committed; rebuild it whenever `src/gui.js` or `src/core.js` changes. CI
+checks that tests pass and that the committed bundle matches the source.
 
 ### Project layout
 
@@ -147,6 +153,7 @@ CI checks that tests pass and that the committed bundle matches the source.
 │   └── gui-bundle.test.js
 ├── scripts/
 │   └── build-gui.mjs           esbuild bundle step
+├── docs/                       README / social preview images
 ├── .github/workflows/ci.yml
 ├── package.json
 ├── CHANGELOG.md
@@ -156,14 +163,14 @@ CI checks that tests pass and that the committed bundle matches the source.
 
 ## Troubleshooting
 
-- **Nothing shows on Desktop:** make sure the checkout path is listed in `~/.config/opencode/opencode.json(c)` (not
-  only `cli.json`), and that the workspace has an OpenCode Go allowance (`/usage` in Desktop should show it).
-- **Nothing (or only `5h`) shows in the TUI:** that is expected on narrow terminals when not all windows fit; widen
+- **Nothing shows on Desktop:** make sure the plugin is in `~/.config/opencode/opencode.json(c)` (not only
+  `cli.json`), and that the workspace has an OpenCode Go allowance (`/usage` in Desktop should show it).
+- **Nothing (or only `5h`) shows in the TUI:** only `5h` is expected on narrow terminals when not all windows fit; widen
   the terminal to show `7d` / `30d`. If no data appears at all, check that OpenCode Go is connected and that the Go
   credential is an API key.
 - **Desktop 2.6+:** the legacy CommonJS GUI bundle is ignored by newer Desktop releases; porting the small `src/gui.js`
   to the `plugin.toml` GUI API is a future task.
-- **After updating a checkout:** run `npm test` and restart OpenCode Desktop if the bundle changed.
+- **After updating a checkout/npm package:** restart OpenCode Desktop if the Desktop bundle changed.
 
 The TUI data endpoint and Desktop internals are undocumented OpenCode surfaces and may change in future OpenCode
 releases; the tests and shared core are intended to make such changes quick to fix.
@@ -171,3 +178,5 @@ releases; the tests and shared core are intended to make such changes quick to f
 ## License
 
 [MIT](LICENSE)
+
+If this helps you keep an eye on your OpenCode Go allowance, a ⭐ on GitHub helps others find it.

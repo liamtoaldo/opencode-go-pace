@@ -9,9 +9,11 @@ All notable changes to this project are recorded here.
 - Shared `src/core.js` module for window definitions, response normalisation, pace arrows, colour tones and
   credential selection.
 - Unit tests (`node --test`), Desktop bundle compatibility test, esbuild build script and GitHub Actions CI.
-- `CHANGELOG.md`, expanded README and CI-ready repository layout under `~/Progetti/opencode-go-usage`.
+- `docs/` preview images, `CHANGELOG.md`, expanded README and CI-ready repository layout.
+- npm packaging as `opencode-go-pace`.
 
 ### Changed
+- Renamed the project from `opencode-go-usage` to `opencode-go-pace` for the GitHub repository and npm package.
 - TUI statusline is responsive: measures its available width and drops `30d`, then `7d`, when space is tight.
 - TUI refreshes after a completed session turn and backs off retries on Desktop sync failures.
 - Desktop usage sync resolves the default location before syncing, fixing the cold-start empty statusline.

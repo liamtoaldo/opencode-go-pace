@@ -1,15 +1,26 @@
 {
-  "name": "opencode-go-usage",
+  "name": "opencode-go-pace",
   "version": "1.1.0",
-  "description": "OpenCode Go usage statusline for the OpenCode TUI and Desktop",
+  "description": "Statusline for OpenCode Go: responsive 5h / 7d / 30d allowance with pace arrows in the TUI and Desktop.",
   "type": "module",
   "license": "MIT",
   "keywords": [
     "opencode",
     "opencode-plugin",
     "opencode-go",
-    "statusline"
+    "statusline",
+    "quota",
+    "cli",
+    "tui"
   ],
+  "homepage": "https://github.com/liamtoaldo/opencode-go-pace#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/liamtoaldo/opencode-go-pace.git"
+  },
+  "bugs": {
+    "url": "https://github.com/liamtoaldo/opencode-go-pace/issues"
+  },
   "exports": {
     "./tui": "./src/tui.tsx",
     "./gui-experimental": "./dist/gui-experimental.cjs"
